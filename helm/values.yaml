@@ -24,7 +24,7 @@ image:
     tag: "1.1.3"
   webClient:
     repository: kommonitor/web-client
-    tag: "4.4.9"
+    tag: "5.2.1"
   keycloak:
     repository: kommonitor/keycloak
     tag: "26.8.2-3-postgres"
@@ -33,10 +33,10 @@ image:
     tag: "1.1.3"
   prefect:
     repository: prefecthq/prefect
-    tag: "3.9.1-python3.13"
+    tag: "3.9.8-python3.13"
   nginx:
     repository: nginx
-    tag: "1.27-alpine"
+    tag: "1.30-alpine"
   # Hook jobs; needs bash, curl, jq and kubectl.
   hooks:
     repository: alpine/k8s
@@ -44,7 +44,7 @@ image:
   # Only used with postgresql.enabled
   postgresql:
     repository: postgis/postgis
-    tag: "15-3.6"
+    tag: "18-3.7"
 
 # ---------------------------------------------------------------------------
 # Database
