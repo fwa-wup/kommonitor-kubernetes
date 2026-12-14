@@ -79,6 +79,11 @@ Key names can be changed with `usernameKey` / `passwordKey`.
 - **Prefect UI** is unauthenticated unless `oauth2-proxy.enabled: true`; then
   only users with the realm role `kommonitor-creator` get access.
 - **Prefect server** must stay at one replica (migrations run on start).
+- **Web client config:** the client-config volume keeps the
+  `webClientAppConfig.js` it was first seeded with, so an upgrade or a changed
+  `externalUrl` does not rewrite it. On an installation that predates the
+  Processes API, add `window.__env.targetUrlToProcessesApi` in the admin UI, or
+  delete the file from the volume to have it rendered again.
 
 ## Uninstall
 
