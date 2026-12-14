@@ -20,11 +20,26 @@ spec:
         checksum/config: {{ print (include (print $.Template.BasePath "/client-config/configmap.yaml") .) (include (print $.Template.BasePath "/configmap.yaml") .) (include (print $.Template.BasePath "/client-config/cm-configStorage.yaml") .) | sha256sum }}
     spec:
       initContainers:
-      # Seed the web UI Keycloak config (cm-configStorage.yaml)
-      - name: seed-keycloak-config
+      # Seed the web UI config files (cm-configStorage.yaml). The app config
+      # is rendered from the upstream template only when it is still missing,
+      # so edits made in the admin UI survive a chart upgrade.
+      - name: seed-config
         image: "{{ .Values.image.clientConfig.repository }}:{{ .Values.image.clientConfig.tag }}"
         imagePullPolicy: IfNotPresent
-        command: ["cp", "/seed/webClientKeycloakConfig.json", "/code/configStorage/webClientKeycloakConfig.json"]
+        envFrom:
+        - configMapRef:
+            name: kommonitor-client-config
+        command: ["/bin/sh", "-c"]
+        args:
+          - |
+            cp /seed/webClientKeycloakConfig.json /code/configStorage/webClientKeycloakConfig.json
+            if [ -s /code/configStorage/webClientAppConfig.js ]; then
+              echo "Web client app config already present; keeping it."
+            else
+              echo "Rendering web client app config."
+              envsubst '$CONFIG_DATA_MANAGEMENT_API_URL $CONFIG_IMPORTER_API_URL $CONFIG_PROCESSES_API_URL $CONFIG_SPATIAL_DATA_PROCESSOR_API_URL' \
+                < /seed/webClientAppConfig.js.template > /code/configStorage/webClientAppConfig.js
+            fi
         securityContext:
           runAsUser: 1000
           runAsGroup: 1000

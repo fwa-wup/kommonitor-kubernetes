@@ -1,6 +1,8 @@
 {{- /*
-  Keycloak config for the web UI, copied to the client-config volume on each
-  start (the service never rewrites it itself).
+  Seed files for the client-config volume; the service never writes them
+  itself. webClientKeycloakConfig.json only carries chart-derived values and
+  is copied on every start. webClientAppConfig.js is rendered once and kept
+  afterwards, so changes made by an administrator survive upgrades.
  */}}
 kind: ConfigMap
 apiVersion: v1
@@ -16,3 +18,5 @@ data:
         "public-client": true,
         "confidential-port": 0
     }
+  webClientAppConfig.js.template: |
+{{ .Files.Get "files/webClientAppConfig.js.template" | indent 4 }}
