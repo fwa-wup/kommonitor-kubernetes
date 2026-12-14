@@ -1,0 +1,127 @@
+{{- if .Values.postgresql.enabled }}
+{{- /*
+  Optional bundled PostGIS (postgresql.enabled). Credentials come from the
+  secret kommonitor-postgresql (secrets-job.yaml); the init script runs only
+  on an empty data directory.
+ */}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kommonitor-postgresql-init
+data:
+  20-kommonitor.sh: |
+    #!/bin/bash
+    set -euo pipefail
+    # $1 user, $2 password, $3 database, $4 template
+    create() {
+      psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres \
+        -v u="$1" -v p="$2" -v d="$3" -v t="$4" <<'SQL'
+    CREATE ROLE :"u" LOGIN PASSWORD :'p';
+    CREATE DATABASE :"d" OWNER :"u" TEMPLATE :"t";
+    SQL
+    }
+    create "$KOMMONITOR_USER" "$KOMMONITOR_PASSWORD" kommonitor template_postgis
+    create "$KEYCLOAK_USER" "$KEYCLOAK_PASSWORD" keycloak template0
+    create "$PREFECT_USER" "$PREFECT_PASSWORD" prefect template0
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kommonitor-postgresql
+  labels:
+    {{- include "kommonitor.labels" (dict "root" $ "name" "postgresql" "component" "database") | nindent 4 }}
+spec:
+  selector:
+    {{- include "kommonitor.selectorLabels" (dict "root" $ "name" "postgresql" "component" "database") | nindent 4 }}
+  ports:
+  - name: postgresql
+    port: 5432
+    targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kommonitor-postgresql
+  labels:
+    {{- include "kommonitor.labels" (dict "root" $ "name" "postgresql" "component" "database") | nindent 4 }}
+spec:
+  serviceName: kommonitor-postgresql
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "kommonitor.selectorLabels" (dict "root" $ "name" "postgresql" "component" "database") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "kommonitor.labels" (dict "root" $ "name" "postgresql" "component" "database") | nindent 8 }}
+    spec:
+      securityContext:
+        fsGroup: 999
+      containers:
+      - name: postgresql
+        image: "{{ .Values.image.postgresql.repository }}:{{ .Values.image.postgresql.tag }}"
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: postgresql
+          containerPort: 5432
+        env:
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: kommonitor-postgresql
+              key: postgres-password
+        {{- range $env, $key := dict "KOMMONITOR" "dataManagement" "KEYCLOAK" "keycloak" "PREFECT" "prefect" }}
+        - name: {{ $env }}_USER
+          valueFrom:
+            secretKeyRef:
+              name: kommonitor-postgresql
+              key: {{ $key }}-username
+        - name: {{ $env }}_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: kommonitor-postgresql
+              key: {{ $key }}-password
+        {{- end }}
+        {{- with .Values.postgresql.resources }}
+        resources:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        startupProbe:
+          exec:
+            command: ["pg_isready", "-U", "postgres"]
+          periodSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          exec:
+            command: ["pg_isready", "-U", "postgres"]
+          periodSeconds: 10
+        livenessProbe:
+          exec:
+            command: ["pg_isready", "-U", "postgres"]
+          periodSeconds: 20
+          failureThreshold: 6
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data
+        - name: init
+          mountPath: /docker-entrypoint-initdb.d/20-kommonitor.sh
+          subPath: 20-kommonitor.sh
+      volumes:
+      - name: init
+        configMap:
+          name: kommonitor-postgresql-init
+          defaultMode: 0755
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      {{- with .Values.postgresql.storageClass }}
+      storageClassName: {{ . }}
+      {{- end }}
+      resources:
+        requests:
+          storage: {{ .Values.postgresql.size }}
+{{- end }}

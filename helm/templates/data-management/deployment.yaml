@@ -1,3 +1,4 @@
+{{- $db := fromYaml (include "kommonitor.db" (dict "root" $ "svc" "dataManagement")) }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -28,21 +29,20 @@ spec:
             memory: "512Mi"
             cpu: "1"
         ports:
-        - containerPort: 8087
+        - containerPort: 8085
         env:
         - name: JAVA_TOOL_OPTIONS
           value: "-XX:-UseBASE64Intrinsics"
-        # Credentials of the PostgreSQL instance you provide (values.yaml: database.dataManagement)
         - name: DATABASE_USER
           valueFrom:
             secretKeyRef:
-              name: {{ .Values.database.dataManagement.existingSecret }}
-              key: {{ .Values.database.dataManagement.usernameKey }}
+              name: {{ $db.existingSecret }}
+              key: {{ $db.usernameKey }}
         - name: DATABASE_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: {{ .Values.database.dataManagement.existingSecret }}
-              key: {{ .Values.database.dataManagement.passwordKey }}
+              name: {{ $db.existingSecret }}
+              key: {{ $db.passwordKey }}
         - name: KEYCLOAK_CREDENTIALS_SECRET
           valueFrom:
             secretKeyRef:

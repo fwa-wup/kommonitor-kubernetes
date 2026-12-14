@@ -1,29 +1,7 @@
 {{- /*
-  KomMonitor Processes API (OGC API - Processes, pygeoapi + gunicorn on port
-  8099) — mirror of the "kommonitor-processes-api" service in KomMonitor/docker
-  prod/processing/docker-compose.yml. It lists the processes, accepts jobs and
-  hands them to Prefect as flow runs on the work pool kommonitor-work-pool;
-  the prefect-worker deployment executes them. Results land on the shared PVC
-  kommonitor-processes-results-storage, from which the API serves them, so
-  both pods mount it (ReadWriteMany).
-
-  The image's default command (./run.sh) is kept. Docker additionally runs
-  update-ca-certificates for its self-signed certificate; this chart mounts
-  no CA certificate, so that step is omitted.
-
-  default-config.yml (pygeoapi configuration) comes from the ConfigMap
-  kommonitor-processes-api-config (files/processes-api-default-config.yml,
-  copied from KomMonitor/docker config/processes-api/default-config.yml);
-  pygeoapi resolves ${PROCESSES_API_URL} from the environment. It is mounted
-  via subPath, which does not pick up changes at runtime; the checksum
-  annotation restarts the pod instead.
-
-  KC_CLIENT_SECRET comes from the service secret kommonitor-processes-api
-  (created by the keycloak-service-secrets hook, also used for the realm
-  import). It is used for token introspection of incoming requests and for
-  the service account token towards data management.
-
-  Probes use TCP: the HTTP endpoints may require authentication.
+  Processes API (OGC API - Processes): hands jobs to Prefect and serves the
+  results from the shared results volume. TCP probes because the HTTP
+  endpoints may require authentication.
  */}}
 apiVersion: apps/v1
 kind: Deployment

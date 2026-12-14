@@ -1,3 +1,4 @@
+{{- $db := fromYaml (include "kommonitor.db" (dict "root" $ "svc" "keycloak")) }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -24,13 +25,9 @@ spec:
           type: RuntimeDefault
       containers:
       - name: keycloak
-        # KomMonitor image (github.com/KomMonitor/keycloak-extensions): Keycloak
-        # including the KomMonitor role-policy SPI and role mapper, built
-        # optimized for PostgreSQL (entrypoint "kc.sh start --optimized",
-        # health/metrics already compiled in)
+        # Keycloak with the KomMonitor extensions, built for PostgreSQL
         image: "{{ .Values.image.keycloak.repository }}:{{ .Values.image.keycloak.tag }}"
-        # Create the realm from /opt/keycloak/data/import once; if it already
-        # exists, Keycloak skips the import (see realm-configmap.yaml)
+        # Imports the realm once; skipped if it exists
         args: ["--import-realm"]
         securityContext:
           readOnlyRootFilesystem: true
@@ -38,10 +35,7 @@ spec:
           capabilities:
             drop: ["ALL"]
         env:
-        # Initial (temporary) master admin; the secret is created by the
-        # PreSync hook bootstrap-admin-job.yaml with a random password.
-        # Keycloak only evaluates the variables while no admin exists in
-        # the master realm.
+        # Initial master admin (secret from secrets-job.yaml)
         - name: KC_BOOTSTRAP_ADMIN_USERNAME
           valueFrom:
             secretKeyRef:
@@ -52,9 +46,7 @@ spec:
             secretKeyRef:
               name: keycloak-bootstrap-admin
               key: password
-        # Client secrets for the initial realm import (${KC_CLIENT_SECRET_*}
-        # in realm-configmap.yaml) from the respective services' secrets, so
-        # Keycloak and the services know the same secret
+        # Client secrets for the realm import
         - name: KC_CLIENT_SECRET_ADMIN_CLI
           valueFrom:
             secretKeyRef:
@@ -85,17 +77,16 @@ spec:
             secretKeyRef:
               name: kommonitor-prefect-ui
               key: client-secret
-        # Credentials for the brought-in Keycloak database (values.yaml: database.keycloak)
         - name: KC_DB_USERNAME
           valueFrom:
             secretKeyRef:
-              name: {{ .Values.database.keycloak.existingSecret }}
-              key: {{ .Values.database.keycloak.usernameKey }}
+              name: {{ $db.existingSecret }}
+              key: {{ $db.usernameKey }}
         - name: KC_DB_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: {{ .Values.database.keycloak.existingSecret }}
-              key: {{ .Values.database.keycloak.passwordKey }}
+              name: {{ $db.existingSecret }}
+              key: {{ $db.passwordKey }}
         envFrom:
         - configMapRef:
             name: keycloak

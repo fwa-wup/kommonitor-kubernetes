@@ -37,6 +37,10 @@ data:
 
         server {
           listen 80;
+          # Uploads via the importer
+          client_max_body_size {{ .Values.ingress.maxBodySize }};
+          # Relative Location headers; TLS ends at the Ingress
+          absolute_redirect off;
 
           location /ui/ {
             proxy_pass http://kommonitor-web-client:80/;
@@ -57,8 +61,7 @@ data:
             proxy_pass http://kommonitor-processes-api:8099/;
           }
           {{- if (index .Values "oauth2-proxy").enabled }}
-          # Keycloak login for the Prefect UI (oauth2-proxy.enabled), as in
-          # KomMonitor/docker prod/nginx/templates/oauth2-proxy.conf.template
+          # Keycloak login for the Prefect UI
           location = /prefect/oauth2/auth {
             proxy_pass http://prefect-oauth2-proxy:80;
             proxy_set_header Host $host;
@@ -79,17 +82,14 @@ data:
             # Relative rd: behind the Ingress $scheme would be http
             error_page 401 = /prefect/oauth2/sign_in?rd=$request_uri;
             {{- end }}
-            # Prefix is preserved: Prefect serves under PREFECT_UI_SERVE_BASE=/prefect.
-            # Deliberately NO trailing slash on the proxy_pass, otherwise the
-            # /prefect prefix would be lost.
+            # No trailing slash: Prefect serves under /prefect
             proxy_pass http://prefect:4200;
           }
           location = /keycloak {
-            return 301 https://$host/keycloak/;
+            return 301 /keycloak/;
           }
           location /keycloak/ {
-            # Admin console under /keycloak/: add trailing slash, otherwise
-            # the app does not load its assets
+            # Admin console needs a trailing slash to load its assets
             rewrite ^/keycloak/([^.?]*[^/])/console$ /keycloak/$1/console/ redirect;
             proxy_pass http://keycloak:8080/;
             proxy_set_header Host $host;
@@ -101,8 +101,7 @@ data:
             proxy_busy_buffers_size 256k;
           }
           location / {
-            # rewrite ^/$ /ui/ redirect;
-            return 301 http://$host/ui/;
+            return 301 /ui/;
           }
         }
 

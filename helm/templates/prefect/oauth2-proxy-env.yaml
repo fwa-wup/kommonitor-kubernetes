@@ -1,22 +1,8 @@
 {{- /*
-  Preconfiguration of the optional oauth2-proxy subchart (oauth2-proxy.enabled),
-  mirroring KomMonitor/docker prod/nginx/docker-compose.oauth2-proxy.yml:
-  provider keycloak-oidc, client prefect-ui, prefix /prefect/oauth2, access
-  only for the realm role kommonitor-creator, cookie-only sessions.
-
-  Differences to docker:
-  - OIDC discovery is skipped. The browser is sent to the public login URL,
-    while the code exchange and the JWKS go to Keycloak inside the cluster
-    (http://keycloak:8080), the same approach as the JWKS URIs of the
-    KomMonitor services. The pod therefore never needs to reach the public
-    URL (no hairpin NAT, no custom CA). The issuer stays the public one,
-    since Keycloak (KC_HOSTNAME) issues tokens with it.
-  - nginx in this chart runs the auth_request flow; oauth2-proxy itself
-    proxies nothing, so no upstream is configured.
-  - Secure cookies whenever externalUrl uses https.
-  This ConfigMap is rendered by the parent chart because the subchart cannot
-  see externalUrl.
-*/}}
+  oauth2-proxy settings (oauth2-proxy.enabled). Rendered here because the
+  subchart cannot see externalUrl. Login via the public URL, token and JWKS
+  in-cluster; nginx does the auth_request.
+ */}}
 {{- if (index .Values "oauth2-proxy").enabled }}
 {{- $url := include "kommonitor.url" . }}
 {{- $realm := .Values.keycloakRealm }}

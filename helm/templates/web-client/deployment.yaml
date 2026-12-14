@@ -22,11 +22,11 @@ spec:
         imagePullPolicy: IfNotPresent
         resources:
           requests:
-            memory: "5Mi"
+            memory: "32Mi"
             cpu: "10m"
           limits:
-            memory: "16Mi"
-            cpu: "100m"
+            memory: "128Mi"
+            cpu: "500m"
         ports:
         - containerPort: 80
         envFrom:
@@ -38,6 +38,11 @@ spec:
         - name: kommonitor-client-storage
           mountPath: /usr/share/nginx/html/config/config-storage-server.json
           subPath: config-storage-server.json
+        {{- if .Values.webClient.customCss }}
+        - name: kommonitor-client-storage
+          mountPath: /usr/share/nginx/html/kommonitor-custom.css
+          subPath: kommonitor-custom.css
+        {{- end }}
       volumes:
       - name: kommonitor-client-storage
         configMap:

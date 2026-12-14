@@ -1,15 +1,16 @@
+{{- with .Values.persistence.spatialDataProcessor }}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: kommonitor-spatial-data-processor-storage
 spec:
-  {{- with .Values.persistence.storageClass }}
+  {{- with $.Values.persistence.storageClass }}
   storageClassName: {{ . | quote }}
   {{- end }}
   resources:
     requests:
-      storage: {{ .Values.persistence.sizes.spatialDataProcessor }}
+      storage: {{ .size }}
   volumeMode: Filesystem
   accessModes:
-  - {{ .Values.persistence.accessMode }}
-status: {}
+  - {{ .accessMode }}
+{{- end }}

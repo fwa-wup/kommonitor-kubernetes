@@ -1,9 +1,6 @@
 dependencies:
-- name: redis-ha
-  repository: https://dandydeveloper.github.io/charts
-  version: 4.39.0
 - name: oauth2-proxy
   repository: https://oauth2-proxy.github.io/manifests
   version: 10.7.4
-digest: sha256:07fd96c49116010c27952e91ef70bdc965c07305e85d2cd8f4b31f59b5cdd631
-generated: "2026-12-08T15:50:58.41472564+01:00"
+digest: sha256:bc0096a69cfb026f609beb2e499df68e96f785b12e6e4a1acf3a3a6bddf455c1
+generated: "2026-12-14T12:05:33.038157066+01:00"

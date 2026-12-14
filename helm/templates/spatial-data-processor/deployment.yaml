@@ -6,6 +6,9 @@ metadata:
     {{- include "kommonitor.labels" (dict "root" $ "name" "kommonitor" "component" "spatial-data-processor") | nindent 4 }}
 spec:
   replicas: 1
+  # RWO volume: the old pod must release it first
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       {{- include "kommonitor.selectorLabels" (dict "root" $ "name" "kommonitor" "component" "spatial-data-processor") | nindent 6 }}
